@@ -21,6 +21,12 @@ class ConversationTests(unittest.TestCase):
         self.assertTrue(respond("/feedback ask first", data)[1])
         self.assertEqual(data["feedback"], ["ask first"])
         self.assertFalse(respond("hello", data)[1])
+    def test_recall_and_question(self):
+        data = {"facts": {"location": "Syria"}, "feedback": []}
+        answer, changed = respond("/recall syria", data)
+        self.assertIn("location", answer)
+        self.assertFalse(changed)
+        self.assertIn("وظيفة", respond("/question", data)[0])
     def test_corrupt_memory(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "memory.json"
