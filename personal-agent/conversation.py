@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 from retrieval import retrieve
+from llm import chat, ModelError
 
 def load(path):
     if not path.exists():
@@ -66,6 +67,7 @@ def main():
     path = Path(os.environ.get("AGENT_MEMORY_FILE", str(Path.home() / ".personal-agent" / "memory.json")))
     data = load(path)
     print("Local agent prototype. /help for commands; /exit to quit.")
+    history = []
     while True:
         try:
             msg = input("> ").strip()
@@ -73,6 +75,15 @@ def main():
             break
         if msg == "/exit":
             break
+        if not msg.startswith("/") and msg:
+            try:
+                answer = chat(msg, data["facts"], history)
+                history.extend([{"role": "user", "content": msg}, {"role": "assistant", "content": answer}])
+                history = history[-12:]
+            except ModelError as exc:
+                answer = str(exc)
+            print(answer)
+            continue
         answer, changed = respond(msg, data)
         if changed:
             save(path, data)
