@@ -1,0 +1,21 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GILSE Personal Agent</title>
+<style>body{font:18px system-ui;max-width:760px;margin:2em auto;padding:1em;background:#101827;color:#fff}input,textarea,button{font:inherit;padding:.6em;margin:.25em;border-radius:8px}textarea,input{max-width:95%;width:95%}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}section{border:1px solid #536176;padding:1em;margin:1em 0}</style>
+<h1>المساعد الشخصي</h1><p>واجهة تجريبية خاصة. لا تشارك كلمة المرور مع أحد.</p>
+<section id="login"><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="password" type="password" placeholder="كلمة المرور"><button id="signin">دخول</button></section>
+<section id="agent" hidden><button id="logout">خروج</button><button id="memories">عرض الذاكرة</button><textarea id="message" rows="3" placeholder="اكتب رسالتك"></textarea><button id="send">إرسال</button><button id="remember">حفظ الرسالة كذكرى</button><pre id="output"></pre></section><p id="status"></p>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const url='https://ajxtvvnqukxywanrcgsu.supabase.co';
+const el=id=>document.getElementById(id);
+let db,history=[];
+const status=s=>el('status').textContent=s;
+const key=prompt('أدخل Supabase publishable key أو anon key العام (ليس service_role)');
+if(key){db=createClient(url,key); const {data}=await db.auth.getSession(); show(!!data.session);}
+function show(on){el('login').hidden=on;el('agent').hidden=!on;}
+el('signin').onclick=async()=>{if(!db)return;const {error}=await db.auth.signInWithPassword({email:el('email').value,password:el('password').value});if(error)return status(error.message);el('password').value='';show(true);status('تم الدخول');};
+el('logout').onclick=async()=>{await db.auth.signOut();history=[];el('output').textContent='';show(false);};
+async function call(body){const {data,error}=await db.functions.invoke('personal-agent',{body});if(error)throw error;return data;}
+el('send').onclick=async()=>{const m=el('message').value.trim();if(!m)return;try{status('جاري الطلب');const r=await call({action:'chat',message:m,history});history.push({role:'user',content:m},{role:'assistant',content:r.answer});el('output').textContent+='\nأنت: '+m+'\nالوكيل: '+r.answer+'\n';el('message').value='';status('');}catch(e){status('تعذر الاتصال؛ تحقق من إعداد النموذج وتسجيل الدخول.');}};
+el('remember').onclick=async()=>{try{await call({action:'remember',kind:'fact',content:el('message').value});status('تم الحفظ');}catch(e){status('تعذر الحفظ');}};
+el('memories').onclick=async()=>{try{el('output').textContent=JSON.stringify(await call({action:'memories'}),null,2);}catch(e){status('تعذر قراءة الذاكرة');}};
+</script></html>
