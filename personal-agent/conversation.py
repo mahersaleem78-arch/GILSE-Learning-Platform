@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from retrieval import retrieve
 
 def load(path):
     if not path.exists():
@@ -52,10 +53,13 @@ def respond(message, data):
         matches = {k: v for k, v in data["facts"].items()
                    if query and (query in k.lower() or query in str(v).lower())}
         return json.dumps(matches, ensure_ascii=False, indent=2) if matches else "ما لقيت معلومة مطابقة.", False
+    if message.startswith("/search "):
+        matches = retrieve(message[8:], data["facts"])
+        return json.dumps(dict(matches), ensure_ascii=False, indent=2) if matches else "ما لقيت معلومات مطابقة.", False
     if message == "/question":
         return "شو أهم تفضيل عندك لازم آخده بعين الاعتبار لما أختار وظيفة؟", False
     if message == "/help":
-        return "/remember key=value | /memory | /recall text | /question | /forget key | /feedback text | /feedback | /exit", False
+        return "/remember key=value | /memory | /recall text | /search text | /question | /forget key | /feedback text | /feedback | /exit", False
     return "أنا نموذج أولي بقواعد، مو نموذج لغوي بعد. شو المعلومة أو التفضيل اللي بدك تعلّمني ياه؟ اكتب /help.", False
 
 def main():
