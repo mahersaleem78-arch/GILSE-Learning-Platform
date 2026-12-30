@@ -27,9 +27,13 @@ def chat(message, facts, history=None, model="qwen2.5:3b", endpoint="http://127.
     payload = json.dumps({"model": model, "messages": messages, "stream": False}).encode()
     req = urllib.request.Request(endpoint.rstrip("/") + "/api/chat", data=payload,
                                  headers={"Content-Type": "application/json"}, method="POST")
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
     try:
-        # Do not follow redirects to a remote server.
-        class NoRedirect urllib.request.HTTPRedirectHandler:
-            pass
-    except SyntaxError:
-        pass
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        with opener.open(req, timeout=120) as response:
+            result = json.load(response)
+        return result["message"]["content"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ModelError("تعذر الاتصال بالنموذج المحلي. تأكد من تشغيل Ollama وتثبيت النموذج.") from exc
