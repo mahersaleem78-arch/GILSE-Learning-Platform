@@ -1,12 +1,15 @@
-name: Personal agent starter
+name: Personal agent tests
 on:
+  push:
+    branches: [maher-ai-agent]
+    paths:
+      - 'personal-agent/**'
+      - '.github/workflows/personal-agent.yml'
   workflow_dispatch:
-  schedule:
-    - cron: '0 7 * * *'
 permissions:
   contents: read
 jobs:
-  run:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
