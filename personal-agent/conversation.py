@@ -68,6 +68,7 @@ def main():
     data = load(path)
     print("Local agent prototype. /help for commands; /exit to quit.")
     history = []
+    pending = None
     while True:
         try:
             msg = input("> ").strip()
@@ -75,6 +76,30 @@ def main():
             break
         if msg == "/exit":
             break
+        if msg.startswith("/plan "):
+            from task_planner import plan
+            try:
+                pending = plan(msg[6:], data["facts"])
+                print(json.dumps(pending, ensure_ascii=False, indent=2))
+                print("لإنشاء مسودة خطوة: /run 1 (موافقة صريحة)")
+            except (ModelError, ValueError) as exc:
+                print(exc)
+            continue
+        if msg.startswith("/run "):
+            from task_planner import execute_step
+            try:
+                if not pending:
+                    raise ValueError("أنشئ خطة أولاً باستخدام /plan")
+                index = int(msg[5:]) - 1
+                if not 0 <= index < len(pending["steps"]):
+                    raise ValueError("رقم خطوة غير صالح")
+                print(execute_step(pending, index, data["facts"], approved=True))
+            except (ModelError, ValueError, RuntimeError) as exc:
+                print(exc)
+            continue
+        if msg == "/help":
+            print("/plan goal | /run 1 : تخطيط وتنفيذ مسودة نصية بعد الموافقة")
+
         if not msg.startswith("/") and msg:
             try:
                 answer = chat(msg, data["facts"], history)
