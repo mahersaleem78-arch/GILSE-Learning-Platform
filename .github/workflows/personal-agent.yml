@@ -10,4 +10,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 personal-agent/agent.py
+      - run: python3 -m unittest discover -s personal-agent -p 'test_*.py'
+      - run: python3 personal-agent/job_matcher.py
